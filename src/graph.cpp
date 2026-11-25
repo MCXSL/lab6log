@@ -29,7 +29,7 @@ void MatrixGraph::add_vertex(Vertex v) {
 bool MatrixGraph::edge(Vertex u, Vertex v) const { return data_[index(u)][index(v)] != 0; }
 
 void MatrixGraph::set_edge(Vertex u, Vertex v, bool value) {
-    if (u == v) throw std::invalid_argument("Петли не допускаются.");
+
     int i = static_cast<int>(index(u));
     int j = static_cast<int>(index(v));
     data_[i][j] = data_[j][i] = value ? 1 : 0;
@@ -54,36 +54,33 @@ MatrixGraph MatrixGraph::identify(Vertex u, Vertex v) const {
     MatrixGraph result;
     for (Vertex w : vertices_) if (w != v) result.add_vertex(w);
     for (Vertex a : vertices_) for (Vertex b : vertices_) {
-        if (a >= b || !edge(a, b)) continue;
+        if (a > b || !edge(a, b)) continue;
         const Vertex x = a == v ? u : a;
         const Vertex y = b == v ? u : b;
-        if (x != y) result.set_edge(x, y);
+        result.set_edge(x, y);
     }
     return result;
 }
 
 // Стягивание допустимо только для существующего ребра.
 MatrixGraph MatrixGraph::contract(Vertex u, Vertex v) const {
+    if (u == v) throw std::invalid_argument("Нужны две различные вершины.");
     if (!edge(u, v)) throw std::invalid_argument("Для стягивания нужно существующее ребро.");
-    return identify(u, v);
+    // Стягиваемое ребро удаляется, поэтому не превращается в петлю.
+    MatrixGraph result = *this;
+    result.set_edge(u, v, false);
+    return result.identify(u, v);
 }
 
-// Создаём новую вершину и переносим к ней выбранных соседей.
-MatrixGraph MatrixGraph::split(Vertex u, const std::vector<Vertex>& moved) const {
+// Клонируем все связи выбранной вершины.
+MatrixGraph MatrixGraph::split(Vertex u) const {
     index(u);
-    std::set<Vertex> unique;
-    for (Vertex v : moved) {
-        if (!edge(u, v)) throw std::invalid_argument("Переносить можно только соседей вершины.");
-        if (!unique.insert(v).second) throw std::invalid_argument("Сосед указан повторно.");
-    }
     MatrixGraph result = *this;
     const Vertex z = fresh_vertex();
     result.add_vertex(z);
-    for (Vertex v : moved) {
-        result.set_edge(u, v, false);
-        result.set_edge(z, v);
-    }
-    result.set_edge(u, z);
+    // Все исходные связи остаются, новая вершина получает тех же соседей.
+    for (Vertex v : neighbors(u)) result.set_edge(z, v);
+    if (edge(u, u)) result.set_edge(z, z);
     return result;
 }
 
@@ -112,13 +109,13 @@ bool ListGraph::edge(Vertex u, Vertex v) const {
 }
 
 void ListGraph::set_edge(Vertex u, Vertex v, bool value) {
-    if (u == v) throw std::invalid_argument("Петли не допускаются.");
+
     auto& first = data_[index(u)];
     auto& second = data_[index(v)];
     if (value) {
         if (!edge(u, v)) {
             first.push_back(v);
-            second.push_back(u);
+            if (u != v) second.push_back(u);
         }
     } else {
         first.erase(std::remove(first.begin(), first.end(), v), first.end());
@@ -145,36 +142,33 @@ ListGraph ListGraph::identify(Vertex u, Vertex v) const {
     ListGraph result;
     for (Vertex w : vertices_) if (w != v) result.add_vertex(w);
     for (Vertex a : vertices_) for (Vertex b : vertices_) {
-        if (a >= b || !edge(a, b)) continue;
+        if (a > b || !edge(a, b)) continue;
         const Vertex x = a == v ? u : a;
         const Vertex y = b == v ? u : b;
-        if (x != y) result.set_edge(x, y);
+        result.set_edge(x, y);
     }
     return result;
 }
 
 // Стягивание допустимо только для существующего ребра.
 ListGraph ListGraph::contract(Vertex u, Vertex v) const {
+    if (u == v) throw std::invalid_argument("Нужны две различные вершины.");
     if (!edge(u, v)) throw std::invalid_argument("Для стягивания нужно существующее ребро.");
-    return identify(u, v);
+    // Стягиваемое ребро удаляется, поэтому не превращается в петлю.
+    ListGraph result = *this;
+    result.set_edge(u, v, false);
+    return result.identify(u, v);
 }
 
-// Создаём новую вершину и переносим к ней выбранных соседей.
-ListGraph ListGraph::split(Vertex u, const std::vector<Vertex>& moved) const {
+// Клонируем все связи выбранной вершины.
+ListGraph ListGraph::split(Vertex u) const {
     index(u);
-    std::set<Vertex> unique;
-    for (Vertex v : moved) {
-        if (!edge(u, v)) throw std::invalid_argument("Переносить можно только соседей вершины.");
-        if (!unique.insert(v).second) throw std::invalid_argument("Сосед указан повторно.");
-    }
     ListGraph result = *this;
     const Vertex z = fresh_vertex();
     result.add_vertex(z);
-    for (Vertex v : moved) {
-        result.set_edge(u, v, false);
-        result.set_edge(z, v);
-    }
-    result.set_edge(u, z);
+    // Все исходные связи остаются, новая вершина получает тех же соседей.
+    for (Vertex v : neighbors(u)) result.set_edge(z, v);
+    if (edge(u, u)) result.set_edge(z, z);
     return result;
 }
 
@@ -182,7 +176,7 @@ ListGraph to_list(const MatrixGraph& source) {
     ListGraph result;
     for (Vertex v : source.vertices()) result.add_vertex(v);
     for (Vertex u : source.vertices()) for (Vertex v : source.vertices())
-        if (u < v && source.edge(u, v)) result.set_edge(u, v);
+        if (u <= v && source.edge(u, v)) result.set_edge(u, v);
     return result;
 }
 
@@ -205,7 +199,7 @@ MatrixGraph combine(const MatrixGraph& a, const MatrixGraph& b, BinaryOperation 
         if (op != BinaryOperation::Intersection || (a.contains(v) && b.contains(v)))
             result.add_vertex(v);
     for (Vertex u : result.vertices()) for (Vertex v : result.vertices()) {
-        if (u >= v) continue;
+        if (u > v) continue;
         const bool x = a.contains(u) && a.contains(v) && a.edge(u, v);
         const bool y = b.contains(u) && b.contains(v) && b.edge(u, v);
         bool keep = false;
@@ -219,7 +213,7 @@ MatrixGraph combine(const MatrixGraph& a, const MatrixGraph& b, BinaryOperation 
         MatrixGraph filtered;
         for (Vertex v : result.vertices()) if (!result.neighbors(v).empty()) filtered.add_vertex(v);
         for (Vertex u : filtered.vertices()) for (Vertex v : filtered.vertices())
-            if (u < v && result.edge(u, v)) filtered.set_edge(u, v);
+            if (u <= v && result.edge(u, v)) filtered.set_edge(u, v);
         return filtered;
     }
     return result;
@@ -233,7 +227,7 @@ Product cartesian_product(const MatrixGraph& a, const MatrixGraph& b) {
         result.labels[id++] = {u, v};
     }
     for (const auto& [i, x] : result.labels) for (const auto& [j, y] : result.labels)
-        if (i < j && ((x.first == y.first && b.edge(x.second, y.second)) ||
+        if (i <= j && ((x.first == y.first && b.edge(x.second, y.second)) ||
                       (x.second == y.second && a.edge(x.first, y.first))))
             result.graph.set_edge(i, j);
     return result;
@@ -260,6 +254,7 @@ void print_list(std::ostream& out, const ListGraph& graph) {
     }
 }
 } // namespace lab6
+
 
 
 

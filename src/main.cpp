@@ -51,11 +51,7 @@ MatrixGraph unary_operation(const MatrixGraph& graph, int operation) {
     std::cout << "Соседи:";
     for (int v : neighbors) std::cout << ' ' << v;
     std::cout << "\nНовая вершина: " << graph.fresh_vertex() << '\n';
-    const int count = read_int("Сколько соседей перенести: ", 0, static_cast<int>(neighbors.size()));
-    std::vector<Vertex> moved;
-    for (int i = 0; i < count; ++i)
-        moved.push_back(read_int("Метка переносимого соседа: ", 1, 1000000));
-    return graph.split(u, moved);
+    return graph.split(u);
 }
 
 ListGraph unary_operation(const ListGraph& graph, int operation) {
@@ -69,11 +65,7 @@ ListGraph unary_operation(const ListGraph& graph, int operation) {
     std::cout << "Соседи:";
     for (int v : neighbors) std::cout << ' ' << v;
     std::cout << "\nНовая вершина: " << graph.fresh_vertex() << '\n';
-    const int count = read_int("Сколько соседей перенести: ", 0, static_cast<int>(neighbors.size()));
-    std::vector<Vertex> moved;
-    for (int i = 0; i < count; ++i)
-        moved.push_back(read_int("Метка переносимого соседа: ", 1, 1000000));
-    return graph.split(u, moved);
+    return graph.split(u);
 }
 
 void show_graphs(const MatrixGraph& a, const MatrixGraph& b) {
@@ -114,7 +106,7 @@ int main(int argc, char** argv) {
             std::cout << "\nОтождествление 1 и 2 в G1:\n";
             print_matrix(std::cout, a.identify(1, 2));
             std::cout << "Расщепление вершины 1 в списке G1:\n";
-            print_list(std::cout, to_list(a).split(1, a.neighbors(1)));
+            print_list(std::cout, to_list(a).split(1));
             bool contracted = false;
             for (Vertex u : a.vertices()) {
                 if (contracted || a.neighbors(u).empty()) continue;
@@ -175,4 +167,5 @@ int main(int argc, char** argv) {
     }
     return 0;
 }
+
 

@@ -22,7 +22,7 @@ public:
     Vertex fresh_vertex() const;
     MatrixGraph identify(Vertex u, Vertex v) const;
     MatrixGraph contract(Vertex u, Vertex v) const;
-    MatrixGraph split(Vertex u, const std::vector<Vertex>& moved) const;
+    MatrixGraph split(Vertex u) const;
 };
 
 class ListGraph {
@@ -39,7 +39,7 @@ public:
     Vertex fresh_vertex() const;
     ListGraph identify(Vertex u, Vertex v) const;
     ListGraph contract(Vertex u, Vertex v) const;
-    ListGraph split(Vertex u, const std::vector<Vertex>& moved) const;
+    ListGraph split(Vertex u) const;
 };
 
 enum class BinaryOperation { Union, Intersection, RingSum };
@@ -56,5 +56,6 @@ Product cartesian_product(const MatrixGraph& a, const MatrixGraph& b);
 void print_matrix(std::ostream& out, const MatrixGraph& graph);
 void print_list(std::ostream& out, const ListGraph& graph);
 } // namespace lab6
+
 
 
