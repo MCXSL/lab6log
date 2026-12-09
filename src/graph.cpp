@@ -81,6 +81,7 @@ MatrixGraph MatrixGraph::split(Vertex u) const {
     // Все исходные связи остаются, новая вершина получает тех же соседей.
     for (Vertex v : neighbors(u)) result.set_edge(z, v);
     if (edge(u, u)) result.set_edge(z, z);
+    result.set_edge(u, z); // Соединяем исходную вершину с её копией.
     return result;
 }
 
@@ -169,6 +170,7 @@ ListGraph ListGraph::split(Vertex u) const {
     // Все исходные связи остаются, новая вершина получает тех же соседей.
     for (Vertex v : neighbors(u)) result.set_edge(z, v);
     if (edge(u, u)) result.set_edge(z, z);
+    result.set_edge(u, z); // Соединяем исходную вершину с её копией.
     return result;
 }
 
@@ -254,6 +256,7 @@ void print_list(std::ostream& out, const ListGraph& graph) {
     }
 }
 } // namespace lab6
+
 
 
 
